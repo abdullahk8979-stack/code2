@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transport Service Portal — Public</title>
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-fnmOCqbTlW1XfXb0n6Q6h7X6aGkQ1p7Z1Z6b9bZ1x2kQ3t1VYh6Q2V6f1Y1s2e3Z4a5b6c7d8e9f0g==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root{
+      --sidebar-bg:#F4FAF4; /* light green */
+      --main-bg:#FFFFFF;
+      --primary:#2E7D32; /* primary button */
+      --header-text:#1B5E20;
+      --accent:#A5D6A7;
+      --muted:#667570;
+      --card-border: #E6F2E6;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--main-bg);color:#123;}
+    .app{
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      min-height:100vh;
+    }
+    /* Sidebar */
+    .sidebar{
+      padding:24px;
+      background: linear-gradient(180deg, #F4FAF4 0%, #E8F7E8 100%);
+      border-right:1px solid #E9F1EA;
+    }
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .brand .icon{background:var(--primary);color:white;padding:10px;border-radius:10px;font-size:18px}
+    .brand h2{margin:0;font-size:18px;color:var(--header-text)}
+    .menu{margin-top:10px}
+    .menu-item{
+      display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;margin-bottom:8px;cursor:pointer;color:#0f2f18;
+    }
+    .menu-item:hover{background:#fff}
+    .menu-item.active{border-left:4px solid var(--primary);background:rgba(165,214,167,0.15);padding-left:8px}
+    .menu-item i{width:22px;text-align:center}
+    .sidebar .support{position:absolute;bottom:24px;left:24px;right:24px}
+    .small{font-size:13px;color:var(--muted)}
+    /* Main */
+    .main{padding:24px}
+    .header{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px
+    }
+    .title{display:flex;gap:12px;align-items:baseline}
+    .title h1{margin:0;font-size:20px;color:var(--header-text)}
+    .search-wrap{display:flex;gap:8px;align-items:center}
+    .search{
+      display:flex;align-items:center;gap:8px;border:1px solid #E6E6E6;padding:10px;border-radius:8px;min-width:360px;background:#fff
+    }
+    .search input{border:0;outline:none;font-size:14px}
+    .controls{display:flex;gap:8px}
+    .btn{background:var(--primary);color:white;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+    .btn.secondary{background:transparent;color:var(--primary);border:1px solid var(--accent)}
+    .filters{display:flex;gap:8px;align-items:center}
+
+    /* Cards grid */
+    .cards{
+      display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:18px
+    }
+    .card{border:1px solid var(--card-border);padding:14px;border-radius:10px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,0.02)}
+    .card .top{display:flex;justify-content:space-between;align-items:center}
+    .badge{font-size:12px;padding:6px;border-radius:8px}
+    .badge.verified{background:linear-gradient(90deg,#E8F7E8,#F4FBF4);color:var(--primary);border:1px solid #DFF2DF}
+    .rate{font-weight:700;color:var(--header-text)}
+    .apply{margin-top:12px;display:flex;justify-content:flex-end}
+
+    /* Ongoing deliveries and other tables */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #F1F6F1;text-align:left}
+    th{font-size:13px;color:var(--muted)}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:80}
+    .modal{background:white;border-radius:12px;padding:18px;max-width:720px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,0.12)}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-row{display:flex;flex-direction:column;gap:6px}
+    label{font-size:13px;color:#1b3f2b}
+    input,select,textarea{padding:10px;border-radius:8px;border:1px solid #E6EFE6;font-size:14px}
+    textarea{min-height:90px;resize:vertical}
+    .right-align{text-align:right}
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:13px}
+    .pill{padding:6px 8px;border-radius:999px;border:1px solid #E6F0E6;font-size:13px}
+
+    /* responsive */
+    @media(max-width:920px){
+      .app{grid-template-columns:1fr}
+      .sidebar{position:relative;width:100%;display:flex;overflow:auto}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="icon"><i class="fa-solid fa-truck-fast"></i></div>
+        <div>
+          <h2>🚛 Transport Service Portal</h2>
+          <div class="small">Public section — Sellers / Buyers / Visitors</div>
+        </div>
+      </div>
+
+      <nav class="menu" id="menu">
+        <div class="menu-item active" data-section="overview"><i class="fa-solid fa-house"></i> <span>Overview</span></div>
+        <div class="menu-item" data-section="apply"><i class="fa-solid fa-file-pen"></i> <span>Apply for Transport</span></div>
+        <div class="menu-item" data-section="vehicles"><i class="fa-solid fa-boxes-stacked"></i> <span>Available Vehicles</span></div>
+        <div class="menu-item" data-section="ongoing"><i class="fa-solid fa-route"></i> <span>Ongoing Deliveries</span></div>
+        <div class="menu-item" data-section="myrequests"><i class="fa-solid fa-list-check"></i> <span>My Requests</span></div>
+        <div class="menu-item" data-section="support"><i class="fa-solid fa-headset"></i> <span>Support</span></div>
+      </nav>
+
+      <div style="height:40px"></div>
+      <div class="support">
+        <div class="muted">Need help?</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn secondary" onclick="openSection('support')"><i class="fa-solid fa-headset"></i> Support</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Header -->
+      <div class="header">
+        <div class="title">
+          <h1>National Transport & Delivery Service</h1>
+          <div class="muted">Find verified vehicles and request transport quickly</div>
+        </div>
+
+        <div class="search-wrap">
+          <div class="search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="searchInput" placeholder="Search by Location / Vehicle Type" />
+            <button class="btn secondary" id="filterBtn"><i class="fa-solid fa-filter"></i> Filter</button>
+          </div>
+          <div class="controls">
+            <button class="btn" id="requestBtn" onclick="openApplyModal()"><i class="fa-solid fa-plus"></i> Request Transport</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters bar (collapsible) -->
+      <div id="filtersBar" style="margin-bottom:12px;display:none">
+        <div class="filters">
+          <select id="filterVehicleType"><option value="">All Types</option></select>
+          <select id="filterCapacity"><option value="">Any Capacity</option><option value="<=1"><=1 Ton</option><option value=">1">>1 Ton</option></select>
+          <select id="filterDistrict"><option value="">All Districts</option></select>
+          <input id="filterPriceMin" placeholder="Min BDT/km" style="padding:8px;border-radius:8px;border:1px solid #EAEAEA" />
+          <input id="filterPriceMax" placeholder="Max BDT/km" style="padding:8px;border-radius:8px;border:1px solid #EAEAEA" />
+          <button class="btn" onclick="applyFilters()">Apply</button>
+          <button class="btn secondary" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+
+      <!-- Sections -->
+      <section id="overview" class="section">
+        <h3>Available Vehicles</h3>
+        <div class="muted">Below are public listings of verified vehicles. No personal info is shown.</div>
+        <div class="cards" id="vehiclesGrid">
+          <!-- JS will populate vehicle cards -->
+        </div>
+      </section>
+
+      <section id="apply" class="section" style="display:none">
+        <h3>Apply for Transport</h3>
+        <p class="muted">Fill the form to create a transport request. Verified drivers will be able to see and accept it.</p>
+        <div style="margin-top:12px">
+          <button class="btn" onclick="openApplyModal()"><i class="fa-solid fa-file-circle-plus"></i> Open Request Form</button>
+        </div>
+      </section>
+
+      <section id="vehicles" class="section" style="display:none">
+        <h3>All Verified Vehicles</h3>
+        <div class="muted">Public details only. Click apply on any suitable vehicle.</div>
+        <div style="margin-top:12px" id="vehiclesTableWrap">
+          <table>
+            <thead><tr><th>Vehicle Type</th><th>Capacity</th><th>Service Area</th><th>Rate (BDT/km)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="vehiclesTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="ongoing" class="section" style="display:none">
+        <h3>Ongoing Deliveries</h3>
+        <div class="muted">Track deliveries that have been accepted.</div>
+        <div style="margin-top:12px">
+          <table>
+            <thead><tr><th>Delivery ID</th><th>Product</th><th>Vehicle Type</th><th>Status</th><th>ETA</th><th>Track</th></tr></thead>
+            <tbody id="ongoingTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="myrequests" class="section" style="display:none">
+        <h3>My Requests</h3>
+        <div class="muted">Requests you made (stored locally for demo).</div>
+        <div style="margin-top:12px">
+          <table>
+            <thead><tr><th>Request ID</th><th>Product</th><th>Qty/Weight</th><th>Pickup → Destination</th><th>Vehicle</th><th>Status</th></tr></thead>
+            <tbody id="myRequestsTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="support" class="section" style="display:none">
+        <h3>Support / Help Desk</h3>
+        <div class="muted">Describe your issue and submit a ticket to Admin / Transport Manager.</div>
+        <div style="margin-top:12px;max-width:720px">
+          <div class="form-row"><label>Message</label><textarea id="supportMessage" placeholder="Describe your issue"></textarea></div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <input type="file" id="supportFile" />
+            <div style="flex:1"></div>
+            <button class="btn" onclick="submitSupport()">Submit Ticket</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal for Apply Form -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="applyTitle">
+      <h3 id="applyTitle">Transport Request Form</h3>
+      <p class="muted">Requests are visible to verified drivers only (demo uses local storage).</p>
+      <div style="margin-top:12px" class="form-grid">
+        <div class="form-row">
+          <label>Product Name</label>
+          <input id="productName" placeholder="e.g. Mango" />
+        </div>
+        <div class="form-row">
+          <label>Product Quantity / Weight</label>
+          <input id="productQty" placeholder="e.g. 500 kg" />
+        </div>
+        <div class="form-row">
+          <label>Pickup Location</label>
+          <input id="pickup" placeholder="e.g. Rajshahi" />
+        </div>
+        <div class="form-row">
+          <label>Destination</label>
+          <input id="destination" placeholder="e.g. Dhaka" />
+        </div>
+        <div class="form-row">
+          <label>Preferred Vehicle Type</label>
+          <select id="preferredVehicle">
+            <option value="">Any</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Expected Date</label>
+          <input id="expectedDate" type="date" />
+        </div>
+        <div class="form-row">
+          <label>Expected Price (optional, BDT/km)</label>
+          <input id="expectedPrice" placeholder="e.g. 25" />
+        </div>
+        <div class="form-row" style="grid-column:1/3">
+          <label>Special Notes</label>
+          <textarea id="specialNotes" placeholder="Any special handling instructions"></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="submitRequest()"><i class="fa-solid fa-paper-plane"></i> Submit</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    /*************** Demo Data *****************/
+    const sampleVehicles = [
+      {id:1,type:'Mini Truck',capacity:1.5,area:'Rajshahi to Dhaka',rate:25,verified:true},
+      {id:2,type:'Truck (10 Ton)',capacity:10,area:'Dhaka to Chattogram',rate:65,verified:true},
+      {id:3,type:'Pickup',capacity:0.8,area:'Local (Dhaka)',rate:18,verified:true},
+      {id:4,type:'Container (20ft)',capacity:20,area:'Chattogram to Dhaka',rate:120,verified:true},
+      {id:5,type:'Bike Courier',capacity:0.02,area:'Dhaka City',rate:5,verified:true}
+    ];
+
+    const sampleOngoing = [
+      {id:'#D101',product:'Mango 500kg',vehicle:'Truck',status:'In Transit',eta:'1h 20m'},
+      {id:'#D102',product:'Rice 2 Ton',vehicle:'Container (20ft)',status:'Assigned',eta:'4h 10m'},
+    ];
+
+    /*************** Utilities *****************/
+    function qs(sel){return document.querySelector(sel)}
+    function qsa(sel){return Array.from(document.querySelectorAll(sel))}
+
+    /*************** Render UI *****************/
+    function renderVehiclesGrid(list){
+      const wrap = qs('#vehiclesGrid');wrap.innerHTML='';
+      list.forEach(v=>{
+        const card = document.createElement('div');card.className='card';
+        card.innerHTML = `
+          <div class="top">
+            <div>
+              <div style="font-size:15px;font-weight:700">🚚 ${v.type}</div>
+              <div class="muted" style="margin-top:6px">📦 Capacity: ${v.capacity} Ton • 📍 ${v.area}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="rate">${v.rate} BDT/km</div>
+              <div style="margin-top:6px"><span class="badge verified">✅ Verified</span></div>
+            </div>
+          </div>
+          <div class="apply">
+            <button class="btn secondary" onclick="openApplyModal(${v.id})"><i class="fa-solid fa-paper-plane"></i> Apply for Transport</button>
+          </div>
+        `;
+        wrap.appendChild(card);
+      })
+    }
+
+    function renderVehiclesTable(list){
+      const tbody = qs('#vehiclesTable');tbody.innerHTML='';
+      list.forEach(v=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${v.type}</td><td>${v.capacity} Ton</td><td>${v.area}</td><td>${v.rate}</td><td>${v.verified?'<span class="pill">Verified</span>':'<span class="pill">Unverified</span>'}</td><td><button class="btn" onclick="openApplyModal(${v.id})">Apply</button></td>`;
+        tbody.appendChild(tr);
+      })
+    }
+
+    function renderOngoing(){
+      const tbody = qs('#ongoingTable');tbody.innerHTML='';
+      sampleOngoing.forEach(o=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${o.id}</td><td>${o.product}</td><td>${o.vehicle}</td><td>${o.status}</td><td>${o.eta}</td><td><button class="btn secondary" onclick="track('${o.id}')">🔍 Map</button></td>`;
+        tbody.appendChild(tr);
+      })
+    }
+
+    function renderMyRequests(){
+      const items = JSON.parse(localStorage.getItem('transport_requests')||'[]');
+      const tbody = qs('#myRequestsTable');tbody.innerHTML='';
+      items.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.id}</td><td>${r.productName}</td><td>${r.productQty}</td><td>${r.pickup} → ${r.destination}</td><td>${r.preferredVehicle||'Any'}</td><td>${r.status||'Open'}</td>`;
+        tbody.appendChild(tr);
+      })
+    }
+
+    /*************** Page behavior *****************/
+    // populate filters select
+    function populateFilters(){
+      const vt = Array.from(new Set(sampleVehicles.map(v=>v.type)));
+      const sel = qs('#filterVehicleType');const pref = qs('#preferredVehicle');
+      vt.forEach(t=>{sel.insertAdjacentHTML('beforeend',`<option value="${t}">${t}</option>`);pref.insertAdjacentHTML('beforeend',`<option value="${t}">${t}</option>`)});
+      const districts = Array.from(new Set(sampleVehicles.flatMap(v=>v.area.split(' to ').map(s=>s.trim()))));
+      const distSel = qs('#filterDistrict');districts.forEach(d=>{distSel.insertAdjacentHTML('beforeend',`<option value="${d}">${d}</option>`)});
+    }
+
+    function applyFilters(){
+      const vt = qs('#filterVehicleType').value;
+      const cap = qs('#filterCapacity').value;
+      const dist = qs('#filterDistrict').value;
+      const min = parseFloat(qs('#filterPriceMin').value)||0;
+      const max = parseFloat(qs('#filterPriceMax').value)||Infinity;
+      let filtered = sampleVehicles.filter(v=>v.rate>=min && v.rate<=max);
+      if(vt) filtered = filtered.filter(v=>v.type===vt);
+      if(dist) filtered = filtered.filter(v=>v.area.includes(dist));
+      if(cap){
+        if(cap==='<=1') filtered = filtered.filter(v=>v.capacity<=1)
+        else if(cap=='>1') filtered = filtered.filter(v=>v.capacity>1)
+      }
+      renderVehiclesGrid(filtered);
+      renderVehiclesTable(filtered);
+      openSection('overview');
+    }
+    function clearFilters(){qs('#filterVehicleType').value='';qs('#filterCapacity').value='';qs('#filterDistrict').value='';qs('#filterPriceMin').value='';qs('#filterPriceMax').value='';applyFilters()}
+
+    // search
+    qs('#searchInput').addEventListener('input',e=>{
+      const q = e.target.value.toLowerCase();
+      const filtered = sampleVehicles.filter(v=>`${v.type} ${v.area} ${v.rate}`.toLowerCase().includes(q));
+      renderVehiclesGrid(filtered);
+      renderVehiclesTable(filtered);
+    })
+
+    // filter bar toggle
+    qs('#filterBtn').addEventListener('click',()=>{const el=qs('#filtersBar');el.style.display = el.style.display==='none'?'block':'none'})
+
+    // menu navigation
+    qsa('.menu-item').forEach(it=>it.addEventListener('click',e=>{const sec=it.dataset.section;openSection(sec)}));
+
+    function openSection(section){
+      qsa('.menu-item').forEach(it=>it.classList.toggle('active', it.dataset.section===section));
+      qsa('.section').forEach(s=>s.style.display='none');
+      const target = qs('#'+section);
+      if(target) target.style.display='block';
+      // special renders
+      if(section==='overview'){renderVehiclesGrid(sampleVehicles)}
+      if(section==='vehicles'){renderVehiclesTable(sampleVehicles)}
+      if(section==='ongoing'){renderOngoing()}
+      if(section==='myrequests'){renderMyRequests()}
+      if(section==='support'){/* nothing */}
+    }
+    window.openSection = openSection;
+
+    // modal behavior
+    function openApplyModal(vehicleId){
+      qs('#modalBackdrop').style.display='flex';
+      if(vehicleId){
+        const v = sampleVehicles.find(x=>x.id===vehicleId);
+        if(v) qs('#preferredVehicle').value = v.type;
+      }
+    }
+    function closeModal(){qs('#modalBackdrop').style.display='none';clearApplyForm();}
+    window.openApplyModal = openApplyModal;window.closeModal = closeModal;
+
+    function clearApplyForm(){qs('#productName').value='';qs('#productQty').value='';qs('#pickup').value='';qs('#destination').value='';qs('#preferredVehicle').value='';qs('#expectedDate').value='';qs('#expectedPrice').value='';qs('#specialNotes').value=''}
+
+    function generateId(){return '#R'+Math.floor(Math.random()*90000+10000)}
+
+    function submitRequest(){
+      const payload = {
+        id: generateId(),
+        productName: qs('#productName').value || 'No name',
+        productQty: qs('#productQty').value || '-',
+        pickup: qs('#pickup').value || '-',
+        destination: qs('#destination').value || '-',
+        preferredVehicle: qs('#preferredVehicle').value || '',
+        expectedDate: qs('#expectedDate').value || '',
+        expectedPrice: qs('#expectedPrice').value || '',
+        specialNotes: qs('#specialNotes').value || '',
+        status: 'Open',
+        createdAt: new Date().toISOString()
+      };
+
+      const items = JSON.parse(localStorage.getItem('transport_requests')||'[]');
+      items.unshift(payload);
+      localStorage.setItem('transport_requests', JSON.stringify(items));
+      alert('Request submitted! Request ID: '+payload.id+' (demo stored locally)');
+      closeModal();
+      renderMyRequests();
+    }
+    window.submitRequest = submitRequest;
+
+    // support submit
+    function submitSupport(){
+      const msg = qs('#supportMessage').value.trim();
+      const file = qs('#supportFile').files[0];
+      if(!msg){alert('Please describe your issue');return}
+      // demo: just show a confirmation and clear
+      alert('Support ticket submitted. Admin will review. (Demo)');
+      qs('#supportMessage').value='';qs('#supportFile').value='';
+    }
+    window.submitSupport = submitSupport;
+
+    // simple tracker
+    function track(id){
+      alert('Opening map tracker for '+id+' (demo).');
+    }
+    window.track = track;
+
+    /*************** Init ***************/
+    function init(){
+      populateFilters();
+      renderVehiclesGrid(sampleVehicles);
+      renderVehiclesTable(sampleVehicles);
+      renderOngoing();
+      renderMyRequests();
+      // default section
+      openSection('overview');
+      // modal close on backdrop click
+      qs('#modalBackdrop').addEventListener('click',e=>{if(e.target===qs('#modalBackdrop'))closeModal()})
+    }
+    init();
+  </script>
+</body>
+</html>
